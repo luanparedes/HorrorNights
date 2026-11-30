@@ -20,6 +20,8 @@ class UPlayerClassData;
 class UAbilitySystemComponent;
 class UPlayerAttributeSet;
 class UInventoryComponent;
+class UItemPromptWidget;
+class UItemData;
 
 UCLASS()
 class HORRORNIGHTS_API APlayerCharacter : public ABaseCharacter, public IAbilitySystemInterface
@@ -60,6 +62,10 @@ public:
     UFUNCTION(Server, Reliable, BlueprintCallable)
     void ServerRPCFunction();
 
+    void ShowItemPrompt(const UItemData* Data);
+    void HideItemPrompt();
+    void TryPickupItem();
+
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Abilities", meta = (AllowPrivateAccess = "true"))
     UAbilitySystemComponent* AbilitySystemComponent;
@@ -69,6 +75,12 @@ protected:
 
     UPROPERTY()
     UUserWidget* InventoryWidgetInstance;
+
+    UPROPERTY(EditAnywhere, Category = "UI")
+    TSubclassOf<UItemPromptWidget> ItemPromptWidgetClass;
+
+    UPROPERTY()
+    TObjectPtr<UItemPromptWidget> ItemPromptWidgetInstance;
 
     bool bIsInventoryOpen = false;
     bool bPlayerReady = false;
@@ -87,6 +99,7 @@ protected:
     void Look(const FInputActionValue& Value);
 	void OpenInventory(const FInputActionValue& Value);
     void Interact(const FInputActionValue& Value);
+    FText GetInteractKeyName() const;
     void StartPrepareAttack(const FInputActionValue& Value);
     void TriggerAttack(const FInputActionValue& Value);
 	void StopPrepareAttack(const FInputActionValue& Value);
