@@ -42,10 +42,7 @@ void AItem::Interact(APlayerCharacter* PlayerCalling)
 {
 	if (PlayerCalling && PlayerCalling->Inventory && PlayerCalling->ItemOnRange && ItemData)
 	{
-		// Adiciona no inventário
 		PlayerCalling->Inventory->AddItem(ItemData, Quantity);
-
-		// Destrói o item do mundo
 		Destroy();
 	}
 }
@@ -84,8 +81,7 @@ void AItem::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherAct
 		{
 			Player->ItemOnRange = this;
 			OverlappingPlayer = Player;
-			// Aqui no futuro você pode ativar um Widget na tela do player dizendo: "Pressione E para pegar"
-			GEngine->AddOnScreenDebugMessage(-1, 2.f, FColor::Cyan, TEXT("Pressione o botão de ação para pegar o item!"));
+			Player->ShowItemPrompt(ItemData);
 		}
 	}
 }
@@ -96,7 +92,11 @@ void AItem::OnOverlapEnd(UPrimitiveComponent* OverlappedComp, AActor* OtherActor
 	{
 		if (APlayerCharacter* Player = Cast<APlayerCharacter>(OtherActor))
 		{
-			Player->ItemOnRange = nullptr;
+			if (Player->ItemOnRange == this)
+			{
+				Player->ItemOnRange = nullptr;
+				Player->HideItemPrompt();
+			}
 			OverlappingPlayer = nullptr;
 		}
 	}

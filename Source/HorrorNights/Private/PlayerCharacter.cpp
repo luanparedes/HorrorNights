@@ -17,6 +17,7 @@
 #include "Blueprint/UserWidget.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Item.h"
+#include "ItemPromptWidget.h"
 
 APlayerCharacter::APlayerCharacter()
 {
@@ -214,10 +215,74 @@ void APlayerCharacter::OpenInventory(const FInputActionValue& Value)
 
 void APlayerCharacter::Interact(const FInputActionValue& Value)
 {
+	TryPickupItem();
+}
+
+void APlayerCharacter::TryPickupItem()
+{
 	if (ItemOnRange)
 	{
 		ItemOnRange->Interact(this);
 		ItemOnRange = nullptr;
+	}
+
+	HideItemPrompt();
+}
+
+void APlayerCharacter::ShowItemPrompt(const UItemData* Data)
+{
+	if (!IsLocallyControlled() || !ItemPromptWidgetClass)
+		return;
+
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC)
+		return;
+
+	if (!ItemPromptWidgetInstance)
+	{
+		ItemPromptWidgetInstance = CreateWidget<UItemPromptWidget>(PC, ItemPromptWidgetClass);
+	}
+
+	if (!ItemPromptWidgetInstance)
+		return;
+
+	ItemPromptWidgetInstance->SetupPrompt(Data, GetInteractKeyName());
+
+	if (!ItemPromptWidgetInstance->IsInViewport())
+	{
+		ItemPromptWidgetInstance->AddToViewport(10);
+	}
+}
+
+FText APlayerCharacter::GetInteractKeyName() const
+{
+#if PLATFORM_ANDROID || PLATFORM_IOS
+	return FText::GetEmpty();
+#else
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC || !InteractAction)
+		return FText::GetEmpty();
+
+	if (const UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
+	{
+		for (const FKey& Key : Subsystem->QueryKeysMappedToAction(InteractAction))
+		{
+			if (!Key.IsGamepadKey() && !Key.IsTouch())
+			{
+				return Key.GetDisplayName(false);
+			}
+		}
+	}
+
+	return FText::GetEmpty();
+#endif
+}
+
+void APlayerCharacter::HideItemPrompt()
+{
+	if (ItemPromptWidgetInstance)
+	{
+		ItemPromptWidgetInstance->RemoveFromParent();
 	}
 }
 
